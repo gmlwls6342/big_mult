@@ -1,0 +1,89 @@
+#include <stdio.h>
+#include <string.h>
+#include <stdlib.h>
+
+// 큰 수 곱셈 함수
+void big_mult(const char *num1, const char *num2, char *result) {
+    int len1 = strlen(num1);
+    int len2 = strlen(num2);
+    int *temp = (int *)calloc(len1 + len2, sizeof(int));
+
+    // 각 자리 곱셈 수행 (역순 계산)
+    for (int i = len1 - 1; i >= 0; i--) {
+        for (int j = len2 - 1; j >= 0; j--) {
+            int mul = (num1[i] - '0') * (num2[j] - '0');
+            int sum = temp[i + j + 1] + mul;
+            temp[i + j] += sum / 10;
+            temp[i + j + 1] = sum % 10;
+        }
+    }
+
+    // 결과를 문자열로 변환
+    int idx = 0;
+    while (idx < len1 + len2 && temp[idx] == 0) idx++; // 앞의 0 제거
+
+    if (idx == len1 + len2) {
+        strcpy(result, "0");
+        free(temp);
+        return;
+    }
+
+    int pos = 0;
+    while (idx < len1 + len2)
+        result[pos++] = temp[idx++] + '0';
+    result[pos] = '\0';
+
+    free(temp);
+}
+
+// 10진수를 16진수로 변환
+void dec_to_hex(const char *dec_str) {
+    // 큰 수를 16진수로 변환하기 위해, 간단하게 long long을 넘으면 나눗셈 기반 변환
+    char temp[1024];
+    strcpy(temp, dec_str);
+
+    int len = strlen(temp);
+    int rem;
+    char hex[4096];
+    int hex_idx = 0;
+
+    while (!(len == 1 && temp[0] == '0')) {
+        int carry = 0;
+        for (int i = 0; i < len; i++) {
+            int cur = carry * 10 + (temp[i] - '0');
+            temp[i] = (cur / 16) + '0';
+            carry = cur % 16;
+        }
+        hex[hex_idx++] = (carry < 10) ? carry + '0' : carry - 10 + 'A';
+
+        // 앞의 0 제거
+        int start = 0;
+        while (start < len && temp[start] == '0') start++;
+        memmove(temp, temp + start, len - start + 1);
+        len -= start;
+        if (len == 0) {
+            temp[0] = '0';
+            temp[1] = '\0';
+            len = 1;
+        }
+    }
+
+    printf("0x");
+    for (int i = hex_idx - 1; i >= 0; i--)
+        printf("%c", hex[i]);
+    printf("\n");
+}
+
+int main() {
+    char num1[100] = "100000";
+    char num2[100] = "100000";
+    char result[2048];
+
+    big_mult(num1, num2, result);
+
+    printf("Decimal result: %s\n", result);
+    printf("Hex result: ");
+    dec_to_hex(result);
+
+    return 0;
+}
